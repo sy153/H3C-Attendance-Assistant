@@ -2,7 +2,7 @@
 
 一个运行在 H3C EIP 考勤页面上的 Tampermonkey 用户脚本，把日历上零散的打卡记录换算成**本月工时差**，并在日历上直接标出每一天是盈余、缺少、异常还是周末加班。
 
-> 当前版本：**4.4.7**（单文件用户脚本，无构建、无依赖、无网络请求）
+> 当前版本：**4.4.8**（单文件用户脚本，无构建、无依赖；运行时零网络请求）
 
 ---
 
@@ -25,13 +25,31 @@
 ## 安装
 
 1. 浏览器安装 [Tampermonkey](https://www.tampermonkey.net/)（或其他支持 `GM_*` API 的脚本管理器）。
-2. 打开管理器的「添加新脚本」。
-3. 把本仓库中的 `H3C 考勤工时助手-4.4.2.js` **全文**粘贴进去，保存。
-4. 打开 `https://eip-cw.h3c.com/myCenter/kaoqin`（或 `https://eip.h3c.com/myCenter/kaoqin`），面板会自动出现在页面右侧。
+2. 任选一种方式装上脚本：
 
-> 文件后缀是 `.js` 而不是 `.user.js`，所以直接打开 Raw 链接**不会**自动唤起安装，需要手动粘贴。若想自动安装，下载后重命名为 `H3C 考勤工时助手.user.js` 再拖进浏览器即可。
+   - **一键安装（推荐）**：打开
+     `https://cdn.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js`
+     ，Tampermonkey 会弹出安装确认页，点「安装」即可。
+   - **手动**：打开管理器的「添加新脚本」，把本仓库 `h3c-attendance-helper.user.js` 的全文粘贴进去，保存。
 
-**更新**：脚本头带 `@version`，把新内容覆盖到已有脚本即可；油猴会识别版本变化。设置、面板位置和趋势数据都存在本地，覆盖脚本不会丢。
+3. 打开 `https://eip-cw.h3c.com/myCenter/kaoqin`（或 `https://eip.h3c.com/myCenter/kaoqin`），面板会自动出现在页面右上角。
+
+### 自动更新
+
+脚本头里有两个更新地址，都指向 jsDelivr 上的本项目 `main` 分支：
+
+```
+@updateURL    https://cdn.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js
+@downloadURL  https://cdn.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js
+```
+
+- Tampermonkey 会按自己的周期（默认每天一次，可在设置里改）拉取这个地址，比对 `@version`，发现更高版本就提示更新。
+- 想立刻检查：Tampermonkey 管理面板 → 已安装脚本 → 该脚本的「检查更新」。
+- **缓存**：jsDelivr 对 `@main` 分支有 CDN 缓存，发版后可能要等几分钟到数小时才看到新版。等不及可以打开
+  `https://purge.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js`
+  刷新缓存，或把 `@updateURL` 临时改成指向具体 tag / commit 的地址。
+- **老用户注意**：4.4.7 及更早的版本没有 `@updateURL`，需要从上面的安装链接重新安装一次，之后才会自动更新。
+- 覆盖/更新脚本不会丢失设置、面板位置和趋势数据（它们都存在油猴本地存储里）。
 
 ## 使用
 
@@ -105,7 +123,7 @@
 
 ## 数据与隐私
 
-- 脚本**不发送任何网络请求**，不上传任何数据。
+- 脚本**运行时不发送任何网络请求**，不上传任何数据。唯一的外部访问是脚本管理器按 `@updateURL` 做的更新检查（由 Tampermonkey 发起，拉取 jsDelivr 上的本项目文件）。
 - 所有状态存在油猴本地存储（`GM_setValue`），仅存于本机浏览器：
 
   | Key | 内容 |
@@ -122,6 +140,10 @@
 ```
 @match      https://eip-cw.h3c.com/myCenter/kaoqin*
 @match      https://eip.h3c.com/myCenter/kaoqin*
+@homepageURL https://github.com/sy153/H3C-Attendance-Assistant
+@supportURL  https://github.com/sy153/H3C-Attendance-Assistant/issues
+@updateURL   https://cdn.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js
+@downloadURL https://cdn.jsdelivr.net/gh/sy153/H3C-Attendance-Assistant@main/h3c-attendance-helper.user.js
 @run-at     document-idle
 @grant      GM_getValue / GM_setValue / GM_deleteValue / GM_addStyle
 @noframes
@@ -138,7 +160,6 @@
 - 落在**工作日**的法定节假日，如果页面只用 CSS class 标记而没有文字，目前可能被当成普通工作日。
 - 「全天无打卡」标记只覆盖**当前月份已过去**的自然工作日；历史月份不标记（避免旧数据不全造成误判）。
 - 「忘刷卡」卡片的分母固定显示 `4 次`。
-- 仓库内文件名仍是 `4.4.2`，脚本实际版本为 `4.4.7`。
 
 ## 开发
 
@@ -146,17 +167,18 @@
 
 ```bash
 # 语法检查
-cp "H3C 考勤工时助手-4.4.2.js" /tmp/check.js && node --check /tmp/check.js
+cp "h3c-attendance-helper.user.js" /tmp/check.js && node --check /tmp/check.js
 ```
 
 代码按注释分区组织，顺序大致为：配置 → 存储 → 状态 → 图标 → 通用工具 → 考勤规则 → 日历读取 → 打卡解析 → 请假解析 → 数据提取 → 工时计算 → 剩余工作日 → 历史趋势 → 日历着色 → 页面渲染 → 模式视图 → 设置 → 面板创建/事件 → 刷新与防抖 → 日历监听 → 拖动 → 面板位置 → 注入样式 → 启动。
 
-修改后请同步递增脚本头的 `@version`。
+修改后请同步递增脚本头的 `@version`。文件名保持 `h3c-attendance-helper.user.js` 不变——`@updateURL` 指向的就是它，改名会让已有用户收不到更新。
 
 ## 版本历史
 
 | 版本 | 提交 | 说明 |
 | --- | --- | --- |
+| 4.4.8 | — | 文件名改为 `h3c-attendance-helper.user.js`，接入 jsDelivr 自动更新（`@updateURL` / `@downloadURL`） |
 | 4.4.7 | `1c094dc` | 当前月已过去、整天无打卡的工作日会标为「全天无打卡」（只标记，不扣工时） |
 | 4.4.6 | `7ddc6fc` | 性能优化：消除强制 reflow、选择器开销与重复着色 |
 | 4.4.5 | `17fc432` | 新增忘刷卡次数与预配年假余额统计卡片 |
